@@ -1,0 +1,7 @@
+[Desktop Entry]
+Type=Application
+Name=Welcome to AetherOS
+Exec=/usr/local/bin/aetheros-first-login
+OnlyShowIn=KDE;
+X-KDE-autostart-after=panel
+NoDisplay=true

@@ -1,0 +1,11 @@
+NAME="AetherOS"
+PRETTY_NAME="AetherOS Linux"
+ID=aetheros
+ID_LIKE="arch cachyos"
+BUILD_ID=rolling
+ANSI_COLOR="38;2;0;229;255"
+HOME_URL="https://github.com/Schnnitter2/Distro"
+DOCUMENTATION_URL="https://github.com/Schnnitter2/Distro#readme"
+SUPPORT_URL="https://github.com/Schnnitter2/Distro/issues"
+BUG_REPORT_URL="https://github.com/Schnnitter2/Distro/issues"
+LOGO=aetheros-logo

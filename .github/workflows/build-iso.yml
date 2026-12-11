@@ -1,0 +1,153 @@
+name: Build AetherOS ISO
+
+on:
+  push:
+    branches: [main]
+    tags: ["v*"]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+    inputs:
+      bootloader:
+        description: UEFI bootloader (legacy BIOS uses Syslinux)
+        type: choice
+        required: true
+        default: grub
+        options:
+          - grub
+          - systemd-boot
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - name: Validate shell scripts
+        run: bash -n buildiso.sh archiso/profiledef.sh util-*.sh scripts/*.sh
+      - name: Validate AetherOS profile
+        run: bash scripts/check-profile.sh
+
+  build:
+    if: github.event_name != 'pull_request'
+    needs: validate
+    runs-on: ubuntu-24.04
+    timeout-minutes: 360
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Reclaim hosted-runner disk space
+        run: |
+          sudo rm -rf /usr/local/lib/android /usr/share/dotnet /opt/ghc
+          sudo apt-get clean
+          sudo docker system prune --all --force
+          df -h /
+
+      - name: Build Archiso container
+        run: sudo docker build --pull --tag aetheros-iso-builder .
+
+      - name: Build AetherOS ISO
+        env:
+          BOOTLOADER: ${{ github.event.inputs.bootloader || 'grub' }}
+        run: |
+          case "$BOOTLOADER" in
+            grub|systemd-boot) ;;
+            *) echo "Unsupported bootloader: $BOOTLOADER" >&2; exit 1 ;;
+          esac
+
+          sudo docker run --rm --privileged --network host \
+            --env USER=root \
+            --env BOOTLOADER="$BOOTLOADER" \
+            --volume "$GITHUB_WORKSPACE:/src" \
+            --workdir /src \
+            aetheros-iso-builder \
+            bash -c 'bash scripts/generate-assets.sh && ./buildiso.sh -p desktop -v -w'
+
+          sudo docker image rm aetheros-iso-builder
+
+      - name: Create SHA256SUMS
+        run: |
+          shopt -s nullglob
+          isos=(out/desktop/*.iso)
+          if (( ${#isos[@]} != 1 )); then
+            echo "Expected exactly one ISO in out/desktop." >&2
+            exit 1
+          fi
+          cd out/desktop
+          sha256sum "$(basename "${isos[0]}")" > SHA256SUMS.txt
+          sha256sum --check SHA256SUMS.txt
+
+      - name: Upload ISO artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: aetheros-iso
+          path: |
+            out/desktop/*.iso
+            out/desktop/*.pkgs.txt
+            out/desktop/SHA256SUMS.txt
+          if-no-files-found: error
+          retention-days: 30
+
+  release:
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: build
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    steps:
+      - name: Reclaim hosted-runner disk space
+        run: |
+          sudo rm -rf /usr/local/lib/android /usr/share/dotnet /opt/ghc
+          sudo apt-get clean
+          df -h /
+
+      - name: Download ISO artifact
+        uses: actions/download-artifact@v4
+        with:
+          name: aetheros-iso
+          path: dist
+
+      - name: Prepare release assets
+        run: |
+          set -euo pipefail
+          (cd dist && sha256sum --check SHA256SUMS.txt)
+          iso="$(find dist -maxdepth 1 -type f -name '*.iso' -print -quit)"
+          test -n "$iso"
+          mkdir release
+          size="$(stat -c '%s' "$iso")"
+
+          if (( size <= 1800 * 1024 * 1024 )); then
+            cp "$iso" release/
+            cp dist/SHA256SUMS.txt release/
+            (cd release && sha256sum --check SHA256SUMS.txt)
+          else
+            base="$(basename "$iso")"
+            split --bytes=1800M --numeric-suffixes=1 --suffix-length=3 \
+              "$iso" "release/${base}.part-"
+            cp dist/SHA256SUMS.txt release/
+            (
+              cd release
+              sha256sum "${base}.part-"* >> SHA256SUMS.txt
+              sha256sum --check <(grep -F -- "  ${base}.part-" SHA256SUMS.txt)
+            )
+            expected="$(awk -v name="$base" '$2 == name {print $1}' dist/SHA256SUMS.txt)"
+            actual="$(cat "release/${base}.part-"* | sha256sum | cut -d' ' -f1)"
+            test -n "$expected"
+            test "$actual" = "$expected"
+            printf 'Reassemble the ISO with: cat %s.part-* > %s\n' "$base" "$base" \
+              > release/README.txt
+          fi
+
+      - name: Publish GitHub Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if gh release view "$GITHUB_REF_NAME" >/dev/null 2>&1; then
+            gh release upload "$GITHUB_REF_NAME" release/* --clobber
+          elif [[ "$GITHUB_REF_NAME" == *-* ]]; then
+            gh release create "$GITHUB_REF_NAME" release/* --generate-notes --prerelease
+          else
+            gh release create "$GITHUB_REF_NAME" release/* --generate-notes
+          fi

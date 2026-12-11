@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=Check Internet
+Comment=Open a web page to test your internet connection
+Exec=firefox https://example.com
+Icon=network-workgroup
+Terminal=false
+Categories=Network;WebBrowser;

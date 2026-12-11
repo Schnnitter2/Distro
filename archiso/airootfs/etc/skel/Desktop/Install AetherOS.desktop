@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=Install AetherOS
+Comment=Install AetherOS Linux to this computer
+Exec=konsole --hold -e /usr/local/bin/aetheros-installer
+Icon=aetheros-logo
+Terminal=false
+Categories=System;
