@@ -1,0 +1,12 @@
+[Unit]
+Description=Apply AetherOS live distribution identity
+After=local-fs.target
+Before=display-manager.service
+
+[Service]
+Type=oneshot
+ExecStart=/usr/bin/install -o root -g root -m 0644 /usr/share/aetheros/lsb-release /etc/lsb-release
+RemainAfterExit=yes
+
+[Install]
+WantedBy=multi-user.target

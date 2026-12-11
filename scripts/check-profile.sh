@@ -18,9 +18,10 @@ for required in \
     "${profile_dir}/airootfs/usr/local/bin/aetheros-installer" \
     "${profile_dir}/airootfs/usr/local/bin/aetheros-first-login" \
     "${profile_dir}/airootfs/etc/systemd/system/drm-module-load.target.d/10-aetheros-timeout.conf" \
+    "${profile_dir}/airootfs/etc/systemd/system/aetheros-branding.service" \
+    "${profile_dir}/airootfs/usr/share/aetheros/lsb-release" \
     "${profile_dir}/airootfs/usr/share/backgrounds/aetheros-wallpaper.svg" \
     "${profile_dir}/airootfs/etc/os-release" \
-    "${profile_dir}/airootfs/etc/lsb-release" \
     "${profile_dir}/airootfs/etc/issue" \
     "${profile_dir}/airootfs/etc/skel/.config/kdeglobals" \
     "${profile_dir}/airootfs/etc/skel/Desktop/Install AetherOS.desktop" \
@@ -51,13 +52,14 @@ if BOOTLOADER=invalid bash -c \
 fi
 grep -q '^\[multilib\]$' "${profile_dir}/pacman.conf"
 grep -q '^\[multilib\]$' "${profile_dir}/airootfs/etc/pacman.conf"
-grep -q '^NoExtract[[:space:]]*=[[:space:]]*etc/lsb-release$' \
-    "${profile_dir}/pacman.conf"
-grep -q '^NoExtract[[:space:]]*=[[:space:]]*etc/lsb-release$' \
-    "${profile_dir}/airootfs/etc/pacman.conf"
 grep -q '^ID=aetheros$' "${profile_dir}/airootfs/etc/os-release"
 grep -q '^aetheros-live$' "${profile_dir}/airootfs/etc/hostname"
 grep -q '^AccentColor=0,229,255$' "${profile_dir}/airootfs/etc/skel/.config/kdeglobals"
+grep -q '^DISTRIB_ID=AetherOS$' \
+    "${profile_dir}/airootfs/usr/share/aetheros/lsb-release"
+grep -q '^Before=display-manager.service$' \
+    "${profile_dir}/airootfs/etc/systemd/system/aetheros-branding.service"
+test -L "${profile_dir}/airootfs/etc/systemd/system/multi-user.target.wants/aetheros-branding.service"
 test -L "${profile_dir}/airootfs/etc/systemd/system/multi-user.target.wants/NetworkManager.service"
 test -L "${profile_dir}/airootfs/etc/systemd/system/bluetooth.target.wants/bluetooth.service"
 test -L "${profile_dir}/airootfs/etc/systemd/system/multi-user.target.wants/power-profiles-daemon.service"
