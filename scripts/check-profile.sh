@@ -36,11 +36,6 @@ for package in steam gamemode lib32-gamemode gamescope mangohud sddm \
     }
 done
 
-if grep -Fxq 'lsb-release' "${packages_file}" "${extras_file}"; then
-    echo "The lsb-release package conflicts with the branded airootfs file." >&2
-    exit 1
-fi
-
 grub_modes="$(BOOTLOADER=grub bash -c \
     'declare -A file_permissions; source "$1"; echo "${bootmodes[*]}"' \
     _ "${profile_dir}/profiledef.sh")"
@@ -56,6 +51,10 @@ if BOOTLOADER=invalid bash -c \
 fi
 grep -q '^\[multilib\]$' "${profile_dir}/pacman.conf"
 grep -q '^\[multilib\]$' "${profile_dir}/airootfs/etc/pacman.conf"
+grep -q '^NoExtract[[:space:]]*=[[:space:]]*etc/lsb-release$' \
+    "${profile_dir}/pacman.conf"
+grep -q '^NoExtract[[:space:]]*=[[:space:]]*etc/lsb-release$' \
+    "${profile_dir}/airootfs/etc/pacman.conf"
 grep -q '^ID=aetheros$' "${profile_dir}/airootfs/etc/os-release"
 grep -q '^aetheros-live$' "${profile_dir}/airootfs/etc/hostname"
 grep -q '^AccentColor=0,229,255$' "${profile_dir}/airootfs/etc/skel/.config/kdeglobals"
