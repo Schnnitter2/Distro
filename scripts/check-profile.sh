@@ -36,6 +36,11 @@ for package in steam gamemode lib32-gamemode gamescope mangohud sddm \
     }
 done
 
+if grep -Fxq 'lsb-release' "${packages_file}" "${extras_file}"; then
+    echo "The lsb-release package conflicts with the branded airootfs file." >&2
+    exit 1
+fi
+
 grub_modes="$(BOOTLOADER=grub bash -c \
     'declare -A file_permissions; source "$1"; echo "${bootmodes[*]}"' \
     _ "${profile_dir}/profiledef.sh")"
