@@ -69,6 +69,7 @@ jobs:
 
       - name: Create SHA256SUMS
         run: |
+          sudo chown -R "$(id -u):$(id -g)" out/desktop
           shopt -s nullglob
           isos=(out/desktop/*.iso)
           if (( ${#isos[@]} != 1 )); then
